@@ -66,6 +66,9 @@ PHYSICAL_VARIANTS = {
     "fhs_double_premium": "as fhs with twice the sample mean excess return",
     "fhs_gaussian": "GJR-GARCH with Gaussian shocks instead of the empirical residuals",
     "hs_5y": "unfiltered historical simulation: daily excess returns drawn from the last 5 years",
+    "fhs_capped": (
+        "as fhs with simulated daily variance capped at its largest value in the filtered history"
+    ),
 }
 
 
@@ -110,7 +113,8 @@ def build(
             draws = pool[rng.integers(0, len(pool), size=(HORIZON[market], n_paths))]
             x = np.sort(draws.sum(axis=0))
         else:
-            x = fhs.simulate_horizon(z, h_next, p, drift, HORIZON[market], n_paths, rng)
+            cap = fhs.max_filtered_variance(y_all[g0:i], p) if physical == "fhs_capped" else None
+            x = fhs.simulate_horizon(z, h_next, p, drift, HORIZON[market], n_paths, rng, cap)
         st = Stats(*(float(row[c]) for c in real.MPD_COLUMNS))
         mix = fit_mixture(st)
         c = mix.forward_shift()

@@ -22,7 +22,9 @@
   },
   "alpha_median": 0.799912,
   "share_alpha_below_one": 0.957055,
-  "n_oos": 695
+  "n_oos": 695,
+  "oos_dates_ess_below_50": 14,
+  "oos_min_ess": 1.03314
  },
  {
   "variant": "fhs_zero_premium",
@@ -47,7 +49,9 @@
   },
   "alpha_median": 0.918536,
   "share_alpha_below_one": 0.786503,
-  "n_oos": 695
+  "n_oos": 695,
+  "oos_dates_ess_below_50": 1,
+  "oos_min_ess": 8.67945
  },
  {
   "variant": "fhs_double_premium",
@@ -72,7 +76,9 @@
   },
   "alpha_median": 0.620704,
   "share_alpha_below_one": 0.988957,
-  "n_oos": 695
+  "n_oos": 695,
+  "oos_dates_ess_below_50": 24,
+  "oos_min_ess": 1.00342
  },
  {
   "variant": "fhs_gaussian",
@@ -97,7 +103,9 @@
   },
   "alpha_median": 0.840147,
   "share_alpha_below_one": 0.89816,
-  "n_oos": 695
+  "n_oos": 695,
+  "oos_dates_ess_below_50": 2,
+  "oos_min_ess": 1.03943
  },
  {
   "variant": "hs_5y",
@@ -122,6 +130,35 @@
   },
   "alpha_median": 0.93378,
   "share_alpha_below_one": 0.552147,
-  "n_oos": 695
+  "n_oos": 695,
+  "oos_dates_ess_below_50": 0,
+  "oos_min_ess": 3483.04
+ },
+ {
+  "variant": "fhs_capped",
+  "description": "as fhs with simulated daily variance capped at its largest value in the filtered history",
+  "rmse_oos": {
+   "none": 0.0838785,
+   "crra": 0.0513439,
+   "habit": 0.0421824,
+   "weight": 0.0522217
+  },
+  "weight_vs_crra": {
+   "mean_diff": -9.09066e-05,
+   "t": -1.05573,
+   "p_one_sided": 0.854453,
+   "n": 695
+  },
+  "weight_vs_habit": {
+   "mean_diff": -0.00094775,
+   "t": -6.14047,
+   "p_one_sided": 1.0,
+   "n": 695
+  },
+  "alpha_median": 0.864449,
+  "share_alpha_below_one": 0.906748,
+  "n_oos": 695,
+  "oos_dates_ess_below_50": 1,
+  "oos_min_ess": 38.3889
  }
 ]

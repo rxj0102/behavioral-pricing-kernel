@@ -87,6 +87,29 @@ def robustness_sentence(rows: list[dict[str, Any]] | None) -> str:
         f"distribution: across {n} reasonable choices of it, weighting beats CRRA at 5 percent in only "
         f"{beats}, while the distortion still overweights tails on most dates in {tails} "
         f"([results/real/physical_robustness.md](results/real/physical_robustness.md))."
+        f"{capped_sentence(rows)}"
+    )
+
+
+def capped_sentence(rows: list[dict[str, Any]]) -> str:
+    """One sentence on the variance-capped simulation, if the robustness file has it."""
+    base = next((r for r in rows if r["variant"] == "fhs"), None)
+    cap = next((r for r in rows if r["variant"] == "fhs_capped"), None)
+    if base is None or cap is None or "oos_dates_ess_below_50" not in base:
+        return ""
+    e = cap["rmse_oos"]
+    best = min(("crra", "habit", "weight"), key=lambda k: e[k])
+    names = {"crra": "CRRA", "habit": "the habit-style model", "weight": "probability weighting"}
+    t = cap["weight_vs_crra"]["t"]
+    verdict = "still beats" if t > 1.96 else "no longer beats"
+    return (
+        f" A second post hoc check finds a flaw in the pre-specified simulation: on "
+        f"{base['oos_dates_ess_below_50']} out-of-sample dates a few simulated crashes far beyond "
+        f"anything observed carry almost all of the reweighted probability. Bounding the simulated "
+        f"variance at its historical maximum removes them, every model fits better, the lowest "
+        f"error is {names[best]} ({pp(e[best])} points against {pp(e['weight'])} for weighting), "
+        f"and weighting {verdict} CRRA (t = {t:.1f}) "
+        f"([docs/simulation_degeneracy.md](docs/simulation_degeneracy.md))."
     )
 
 
