@@ -26,8 +26,24 @@ The diagnostic is the Kish effective sample size of the reweighted simulation, `
 
 The claim that probability weighting is the best fitting model does not survive. Its out-of-sample edge in the pre-specified run came largely from dates where a few impossible simulated crashes decided the fit, and those dates hurt the other models more. What survives is narrower: the risk-neutral distribution looks like a tail-overweighted version of the physical one under every physical density tried, but a two parameter state-dependent risk aversion term fits it better than the Prelec form once the simulation is well behaved. The habit-style coefficient on drawdowns is still negative, so that model remains a reduced form and not evidence for habit formation.
 
+## Full rerun under the cap
+
+`python -m bpk.study.run --physical fhs_capped` reruns the whole study (both tenors, H1 to H4) with the capped simulation and writes [results/real_fhs_capped/metrics.json](../results/real_fhs_capped/metrics.json). Its trials are logged under their own phase and count toward the Deflated Sharpe Ratio of the primary run.
+
+| Out of sample | Pre-specified | Variance capped |
+|---|---|---|
+| 6 month error, CRRA / habit / weighting | 7.8 / 8.3 / 7.2 | 5.1 / 4.2 / 5.2 |
+| 12 month error, CRRA / habit / weighting | 11.4 / 11.5 / 10.6 | 6.4 / 5.5 / 6.6 |
+| 12 month weighting vs CRRA t | 6.4 | -3.5 |
+| 6 month CRRA vs no kernel t | 1.2 | 11.7 |
+| H2, curvature on sentiment t | -1.5 | -2.4 |
+| H3, R squared gain of curvature over VRP | 0.8% | -0.8% |
+| H4, Sharpe of the pre-registered timing strategy after costs | 0.65 | 0.59 |
+
+- The 12 month tenor repeats the 6 month pattern, more strongly: weighting is now significantly worse than CRRA.
+- Plain risk aversion goes from barely improving on no kernel at all to a large, clear improvement. The degenerate dates were hiding that too.
+- H2 to H4 still fail. The sentiment coefficient keeps the wrong sign, curvature adds nothing to the VRP forecast, and the strategy still trails buy and hold (Sharpe 0.91).
+
 ## Not done here
 
-- The 12 month tenor was not rerun with the cap; it uses the same simulation and very likely has the same problem.
-- H2 to H4 use the curvature estimated under the pre-specified simulation. They all failed already, so the cap cannot rescue them, but their exact statistics would move.
-- Making the capped simulation the primary specification would need a new amendment to docs/hypotheses.md, committed before any further estimation.
+Making the capped simulation the primary specification would need a new amendment to docs/hypotheses.md. Writing one now, after seeing these results, would not be a pre-registration, so the capped results stay labelled post hoc.

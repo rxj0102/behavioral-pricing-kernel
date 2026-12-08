@@ -324,20 +324,35 @@ def rounded(x: Any) -> Any:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fast", action="store_true")
+    ap.add_argument(
+        "--physical",
+        default="fhs",
+        choices=list(PHYSICAL_VARIANTS),
+        help="physical density; only fhs is pre-specified, the rest are post hoc",
+    )
     args = ap.parse_args()
     full = not args.fast
+    post_hoc = args.physical != "fhs"
     n_paths, step = (5000, 1) if full else (1500, 8)
     out_dir = OUT if full else ROOT / "results" / "real_fast"
+    if post_hoc:
+        out_dir = out_dir.with_name(f"{out_dir.name}_{args.physical}")
+    phase = f"real_{args.physical}" if post_hoc else "real"
+    note = (
+        f"post hoc rerun of the full study with physical={args.physical}, not pre-registered"
+        if post_hoc
+        else "Amendment 3, pre-specified"
+    )
     out_dir.mkdir(parents=True, exist_ok=True)
     data = real.load()
 
     def say(msg: str) -> None:
         print(msg, flush=True)
 
-    b6 = build(data, "sp6m", n_paths, step)
+    b6 = build(data, "sp6m", n_paths, step, args.physical)
     say(f"6 month panel: {len(b6.dates)} dates {b6.dates[0].date()} to {b6.dates[-1].date()}")
     fit6, wf6 = fit_table(b6, sdf.MODELS, say)
-    b12 = build(data, "sp12m", n_paths, step)
+    b12 = build(data, "sp12m", n_paths, step, args.physical)
     fit12, wf12 = fit_table(b12, sdf.MODELS[:4], say)
 
     years = b6.dates.year.to_numpy()
@@ -377,37 +392,37 @@ def main() -> None:
     strat_returns = h4.pop("returns")
 
     if full:
-        drop_logged_rows(LOG, "real")
+        drop_logged_rows(LOG, phase)
         for tenor, ft in (("6m", fit6), ("12m", fit12)):
             for name, r in ft["models"].items():
                 log_spec(
                     LOG,
-                    phase="real",
+                    phase=phase,
                     spec_id=f"sdf_{name}_{tenor}",
                     status="ok",
                     params={"model": name, "tenor": tenor, "first_oos_year": FIRST_OOS_YEAR},
                     metrics={"rmse_oos": r["rmse_oos"], "rmse_in_sample": r["rmse_in_sample"]},
-                    note="Amendment 3, pre-specified",
+                    note=note,
                 )
         for name, r in h3["comparisons"].items():
             log_spec(
                 LOG,
-                phase="real",
+                phase=phase,
                 spec_id=f"h3_{name.replace(' ', '_')}",
                 status="ok",
                 params={"comparison": name, "min_train_months": MIN_TRAIN_MONTHS},
                 metrics=r,
-                note="Amendment 3, pre-specified",
+                note=note,
             )
         for name, s in h4["sharpe"].items():
             log_spec(
                 LOG,
-                phase="real",
+                phase=phase,
                 spec_id=f"h4_timing_{name}",
                 status="ok",
                 params={"forecast": name, "risk_aversion": 3.0, "max_weight": 1.5, "cost": 0.0005},
                 metrics={"sharpe": s},
-                note="Amendment 3, pre-specified",
+                note=note,
             )
     n_trials = count_specs(LOG)
     dsr, hurdle = timing.deflated_sharpe(strat_returns, n_trials, h4["trials_sr_std"])
@@ -424,6 +439,7 @@ def main() -> None:
                 "n_paths": n_paths,
                 "first_oos_year": FIRST_OOS_YEAR,
                 "dm_lags": DM_LAGS,
+                "physical": args.physical,
             },
             "reconstruction": {
                 "max_gap_median": float(np.median(b6.fit_gap)),
@@ -456,7 +472,7 @@ def main() -> None:
     series = daily.assign(shift=b6.shift, **{f"loss_{k}": v for k, v in wf6.loss.items()})
     series.round(6).to_csv(out_dir / "daily_6m.csv", index_label="date")
     m.round(6).to_csv(out_dir / "monthly.csv", index_label="month")
-    if full:
+    if full and not post_hoc:
         from bpk.study.figures import make_figures
 
         make_figures(b6, daily, gaps, out_dir)

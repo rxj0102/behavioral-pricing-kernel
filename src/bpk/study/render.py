@@ -109,7 +109,27 @@ def capped_sentence(rows: list[dict[str, Any]]) -> str:
         f"variance at its historical maximum removes them, every model fits better, the lowest "
         f"error is {names[best]} ({pp(e[best])} points against {pp(e['weight'])} for weighting), "
         f"and weighting {verdict} CRRA (t = {t:.1f}) "
-        f"([docs/simulation_degeneracy.md](docs/simulation_degeneracy.md))."
+        f"([docs/simulation_degeneracy.md](docs/simulation_degeneracy.md)).{capped_full_sentence()}"
+    )
+
+
+def capped_full_sentence() -> str:
+    """One sentence on the full study rerun under the capped simulation, if it exists."""
+    path = ROOT / "results" / "real_fhs_capped" / "metrics.json"
+    if not path.exists():
+        return ""
+    c = json.loads(path.read_text())
+    f12 = c["fit"]["12m"]["models"]
+    best = min(("crra", "habit", "weight"), key=lambda k: f12[k]["rmse_oos"])
+    names = {"crra": "CRRA", "habit": "habit-style", "weight": "probability weighting"}
+    v = verdicts(c)
+    held = [h for h in ("H2", "H3", "H4") if v[h][0]]
+    rest = "H2 to H4 still fail" if not held else "of H2 to H4, " + ", ".join(held) + " now pass"
+    return (
+        f" A full rerun under the bound finds {names[best]} best at 12 months as well "
+        f"({pp(f12[best]['rmse_oos'])} against {pp(f12['weight']['rmse_oos'])} points for "
+        f"weighting, weighting vs CRRA t = {c['dm']['12m']['weight vs crra']['t']:.1f}), "
+        f"and {rest} ([results/real_fhs_capped/metrics.json](results/real_fhs_capped/metrics.json))."
     )
 
 

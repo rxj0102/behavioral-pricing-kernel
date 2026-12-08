@@ -6,7 +6,8 @@
     "n_dates_12m": 813,
     "n_paths": 5000,
     "first_oos_year": 2012,
-    "dm_lags": 26
+    "dm_lags": 26,
+    "physical": "fhs"
   },
   "reconstruction": {
     "max_gap_median": 0.00640832,
@@ -745,8 +746,8 @@
     "turnover_per_year": 5.65989,
     "trials_sr_std": 0.0271852,
     "minus_buy_hold_t": -1.92291,
-    "dsr": 0.931089,
-    "n_trials": 41,
-    "hurdle_annual": 0.207106
+    "dsr": 0.925315,
+    "n_trials": 58,
+    "hurdle_annual": 0.219669
   }
 }
