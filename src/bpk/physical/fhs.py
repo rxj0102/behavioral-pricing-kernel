@@ -81,6 +81,14 @@ def filter_state(y: FloatArr, p: GjrParams) -> tuple[FloatArr, float]:
     return e / np.sqrt(h[:-1]), float(h[-1])
 
 
+def max_filtered_variance(y: FloatArr, p: GjrParams) -> float:
+    """Largest daily conditional variance in the filtered history of y, known at forecast time."""
+    e = y - p.mean
+    var0 = p.omega / (1.0 - p.persistence)
+    h = _variance_path(e, p.omega, p.a, p.g, p.b, var0)
+    return float(np.max(h[:-1]))
+
+
 def simulate_horizon(
     z_pool: FloatArr,
     h_next: float,
@@ -89,15 +97,23 @@ def simulate_horizon(
     horizon: int,
     n_paths: int,
     rng: np.random.Generator,
+    h_cap: float | None = None,
 ) -> FloatArr:
-    """Sorted simulated sums of `horizon` daily log excess returns, with daily mean `drift`."""
-    h = np.full(n_paths, h_next)
+    """Sorted simulated sums of `horizon` daily log excess returns, with daily mean `drift`.
+
+    ``h_cap`` bounds the simulated daily variance. Without it, a large resampled shock
+    feeds back through the GARCH recursion and a few paths can reach six month log returns
+    far below anything observed, which then dominate any exponential reweighting. None
+    keeps the pre-specified, uncapped simulation.
+    """
+    cap = np.inf if h_cap is None else h_cap
+    h = np.full(n_paths, min(h_next, cap))
     total = np.zeros(n_paths)
     draws = rng.integers(0, len(z_pool), size=(horizon, n_paths))
     for t in range(horizon):
         e = np.sqrt(h) * z_pool[draws[t]]
         total += drift + e
-        h = p.omega + (p.a + p.g * (e < 0.0)) * e * e + p.b * h
+        h = np.minimum(p.omega + (p.a + p.g * (e < 0.0)) * e * e + p.b * h, cap)
     return np.sort(total)
 
 

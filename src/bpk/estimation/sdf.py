@@ -103,6 +103,24 @@ def log_weights(model: str, theta: FloatArr, panel: Panel) -> FloatArr:
     raise ValueError(f"unknown model {model}")
 
 
+def effective_sample_size(model: str, theta: FloatArr, panel: Panel) -> FloatArr:
+    """Kish effective number of simulated paths after reweighting, per date.
+
+    ``theta`` is (D, n_params), the parameters applied on each date. A value near 1 means a
+    single simulated path carries almost all of the risk-neutral probability.
+    """
+    out = np.full(panel.x.shape[0], np.nan)
+    for d in range(panel.x.shape[0]):
+        if not np.all(np.isfinite(theta[d])):
+            continue
+        one = panel.subset(np.arange(panel.x.shape[0]) == d)
+        lw = log_weights(model, theta[d], one)[0]
+        w = np.exp(lw - lw.max())
+        w /= w.sum()
+        out[d] = 1.0 / float(w @ w)
+    return out
+
+
 def implied_cdf(lw: FloatArr, counts: IntArr) -> FloatArr:
     """Model-implied risk-neutral distribution function at the published points, shape (D, 5)."""
     w = np.exp(lw - lw.max(axis=1, keepdims=True))
