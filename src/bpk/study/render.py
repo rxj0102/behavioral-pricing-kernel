@@ -83,7 +83,7 @@ def robustness_sentence(rows: list[dict[str, Any]] | None) -> str:
     if beats == n:
         raise SystemExit("robustness rows now all favour weighting; rewrite robustness_sentence()")
     return (
-        f" A later check that was not pre-registered shows this rests on the assumed realistic "
+        f" A later check that was not pre-registered shows the edge over CRRA rests on the assumed realistic "
         f"distribution: across {n} reasonable choices of it, weighting beats CRRA at 5 percent in only "
         f"{beats}, while the distortion still overweights tails on most dates in {tails} "
         f"([results/real/physical_robustness.md](results/real/physical_robustness.md))."
@@ -156,22 +156,46 @@ def headline(m: dict[str, Any], rob: list[dict[str, Any]] | None = None) -> str:
             "The README summary no longer matches the results; rewrite headline() in "
             "src/bpk/study/render.py. Failed: " + "; ".join(failed)
         )
-    h3 = m["h3"]["comparisons"]["vrp_curvature vs vrp"]
-    return (
-        f"**Answer, on {s['n_dates_6m']} real option-implied densities from {s['first_date'][:4]} to "
-        f"{s['last_date'][:4]}: not by the tests set in advance.** All four pre-registered hypotheses fail. "
-        f"One finding survives those tests. Probability weighting fits the gap between market-implied and realistic "
-        f"probabilities better out of sample than standard risk aversion (average error "
+    base = (
+        f"**Answer: not by the tests set in advance.** On {s['n_dates_6m']} option-implied densities from "
+        f"{s['first_date'][:4]} to {s['last_date'][:4]}, all four pre-registered hypotheses fail. "
+        f"Probability weighting beats standard risk aversion out of sample (average error "
         f"{pp(f6['weight']['rmse_oos'])} against {pp(f6['crra']['rmse_oos'])} percentage points, "
-        f"t = {dm6['weight vs crra']['t']:.1f}), and the estimated distortion overweights tail events on "
-        f"{pp(cu['share_below_one'], 0)}% of dates. But it does not clearly beat a habit-style benchmark "
-        f"(p = {dm6['weight vs habit']['p_one_sided']:.2f}), so the first hypothesis fails its own "
-        f"pre-registered test at the main horizon.{robustness_sentence(rob)} The distortion does not rise with investor sentiment "
-        f"(t = {m['h2']['curvature']['t']:.1f}, wrong sign), it does not predict returns out of sample "
-        f"(R squared gain {pp(h3['r2'])}%, p = {h3['p_value']:.2f}), and trading on it loses to buy and hold. "
-        f"No model fits well in absolute terms: the best one still misses by {pp(f6[best]['rmse_oos'])} "
-        f"percentage points of probability on average."
+        f"t = {dm6['weight vs crra']['t']:.1f}) but not a habit-style benchmark "
+        f"(p = {dm6['weight vs habit']['p_one_sided']:.2f})."
     )
+    cap = next((r for r in rob or [] if r["variant"] == "fhs_capped"), None)
+    if cap is not None:
+        t = cap["weight_vs_crra"]["t"]
+        if t > 1.96:
+            raise SystemExit("weighting now beats CRRA under the cap; rewrite headline()")
+        base += (
+            f" Even that edge goes away once a flaw found later in the simulation is fixed "
+            f"(t = {t:.1f})."
+        )
+    return (
+        f"{base} The distortion does not rise with investor sentiment, does not predict returns out of "
+        f"sample, and trading on it loses to buy and hold."
+    )
+
+
+def detail(m: dict[str, Any], rob: list[dict[str, Any]] | None = None) -> str:
+    """The evidence behind the headline. Call headline() first: it checks the wording still holds."""
+    f6, cu = m["fit"]["6m"]["models"], m["curvature"]
+    best = min((k for k in f6 if k != "weight_sentiment"), key=lambda k: f6[k]["rmse_oos"])
+    h3 = m["h3"]["comparisons"]["vrp_curvature vs vrp"]
+    out = [
+        f"- **Tail weighting.** The estimated distortion overweights tail events on "
+        f"{pp(cu['share_below_one'], 0)}% of dates.",
+        f"- **Sentiment and returns.** The slope on sentiment has the wrong sign "
+        f"(t = {m['h2']['curvature']['t']:.1f}), and the out-of-sample R squared gain is {pp(h3['r2'])}% "
+        f"(p = {h3['p_value']:.2f}).",
+        f"- **Absolute fit.** No model fits well: the best one still misses by "
+        f"{pp(f6[best]['rmse_oos'])} percentage points of probability on average.",
+    ]
+    if rob:
+        out.append(f"- **Robustness.**{robustness_sentence(rob)}")
+    return "\n".join(out)
 
 
 def results(m: dict[str, Any]) -> str:
@@ -315,7 +339,9 @@ def main() -> None:
     text = readme.read_text()
     rob_path = ROOT / "results" / "real" / "physical_robustness.json"
     rob = json.loads(rob_path.read_text()) if rob_path.exists() else None
-    new = fill(fill(text, "headline", headline(m, rob)), "results", results(m))
+    new = fill(text, "headline", headline(m, rob))
+    new = fill(new, "detail", detail(m, rob))
+    new = fill(new, "results", results(m))
     if "--check" in sys.argv:
         if new != text:
             print("README is out of date; run python -m bpk.study.render")
